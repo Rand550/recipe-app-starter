@@ -7,8 +7,8 @@ type RecipeFormProps = {
   userId: string;
   userEmail: string;
   editingRecipe: Recipe | null;
-  onAddRecipe: (recipe: NewRecipe) => Promise<boolean>;
-  onEditRecipe: (recipeId: number, recipe: Partial<NewRecipe>) => Promise<boolean>;
+  onAddRecipe: (recipe: NewRecipe, userId: string, imageFile?: File) => Promise<boolean>;
+  onEditRecipe: (recipeId: number, recipe: Partial<NewRecipe>, newImageFile?: File, oldImagePath?: string, userId?: string) => Promise<boolean>;
   onCancelEdit: () => void;
   error: string;
   successMessage: string;
@@ -19,6 +19,7 @@ const initialForm: RecipeFormData = {
   description: "",
   prep_time: 0,
   category_id: "",
+  image_path: undefined,
 };
 
 export default function RecipeForm({
@@ -34,6 +35,8 @@ export default function RecipeForm({
 }: RecipeFormProps) {
   const [form, setForm] = useState<RecipeFormData>(initialForm);
   const [localError, setLocalError] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
 
   useEffect(() => {
     if (editingRecipe) {
@@ -43,6 +46,7 @@ export default function RecipeForm({
         prep_time: editingRecipe.prep_time,
         category_id: editingRecipe.category_id.toString(),
       });
+      setImagePreview(editingRecipe.image_path ?? "");
       setLocalError("");
     } else {
       setForm(initialForm);
@@ -65,18 +69,30 @@ export default function RecipeForm({
     setLocalError("");
     return true;
   }
+  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  setImageFile(file);
+  setImagePreview(URL.createObjectURL(file));
+}
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validate()) return;
 
     if (editingRecipe) {
-      const ok = await onEditRecipe(editingRecipe.id, {
-        title: form.title.trim(),
-        description: form.description.trim(),
-        prep_time: Number(form.prep_time),
-        category_id: Number(form.category_id),
-      });
+      const ok = await onEditRecipe(
+        editingRecipe.id,
+        {
+          title: form.title.trim(),
+          description: form.description.trim(),
+          prep_time: Number(form.prep_time),
+          category_id: Number(form.category_id),
+        },
+        imageFile || undefined,
+        editingRecipe.image_path,
+        userId
+      );
       if (ok) onCancelEdit();
     } else {
       const recipe: NewRecipe = {
@@ -87,7 +103,7 @@ export default function RecipeForm({
         user_id: userId,
         owner_email: userEmail,
       };
-      const ok = await onAddRecipe(recipe);
+      const ok = await onAddRecipe(recipe, userId, imageFile || undefined);
       if (ok) setForm(initialForm);
     }
   }
@@ -141,6 +157,17 @@ export default function RecipeForm({
               ))}
             </select>
           </div>
+        </div>
+        <div className="form-group">
+          <label>Recipe Image (optional)</label>
+          <input type="file" accept="image/*" onChange={handleImageChange} />
+          {imagePreview && (
+            <img
+              src={imagePreview}
+              alt="Preview"
+              style={{ marginTop: "0.5rem", width: "100%", maxHeight: 200, objectFit: "cover", borderRadius: 8 }}
+            />
+          )}
         </div>
 
         {localError && <p className="error-msg">{localError}</p>}

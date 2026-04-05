@@ -10,6 +10,7 @@ import FilterPanel from "../components/FilterPanel";
 import RecipeForm from "../components/RecipeForm";
 import MainContent from "../components/MainContent";
 import Summary from "../components/Summary";
+import { uploadImage } from "../services/storageService";
 
 type DashboardPageProps = {
   user: AppUser | null;
@@ -55,7 +56,8 @@ export default function DashboardPage({ user, onSignOut, onSignInClick }: Dashbo
 
   const handleDelete = async (recipeId: number) => {
     if (window.confirm("Are you sure you want to delete this recipe?")) {
-      await removeRecipe(recipeId);
+      const recipe = recipes.find(r => r.id === recipeId);
+      await removeRecipe(recipeId, recipe?.image_path);
     }
   };
 

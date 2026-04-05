@@ -33,24 +33,32 @@ export function useRecipes() {
   }, []);
 
   // Adds a new recipe
-  async function addRecipe(recipe: NewRecipe) {
+  async function addRecipe(recipe: NewRecipe, userId: string, imageFile?: File) {
     clearMessages();
-    const { error } = await createRecipe(recipe);
-
-    if (error) {
-      setError(error.message);
+    try {
+      const formData = {
+        title: recipe.title,
+        description: recipe.description,
+        prep_time: recipe.prep_time,
+        category_id: recipe.category_id.toString(),
+      };
+      console.log("addRecipe called with:", { formData, userId, hasImageFile: !!imageFile });
+      const result = await createRecipe(formData, userId, imageFile);
+      console.log("Recipe created successfully:", result);
+      setSuccessMessage("Recipe added successfully.");
+      await loadRecipes();
+      return true;
+    } catch (error: any) {
+      console.error("Error adding recipe:", error);
+      setError(error.message || "Failed to add recipe");
       return false;
     }
-
-    setSuccessMessage("Recipe added successfully.");
-    await loadRecipes();
-    return true;
   }
 
   // Updates an existing recipe
-  async function editRecipe(recipeId: number, updatedData: Partial<NewRecipe>) {
+  async function editRecipe(recipeId: number, updatedData: Partial<NewRecipe>, newImageFile?: File, oldImagePath?: string, userId?: string) {
     clearMessages();
-    const { error } = await updateRecipe(recipeId, updatedData);
+    const { error } = await updateRecipe(recipeId, updatedData, newImageFile, oldImagePath, userId);
 
     if (error) {
       setError(error.message);
@@ -63,9 +71,9 @@ export function useRecipes() {
   }
 
   // Deletes a recipe
-  async function removeRecipe(recipeId: number) {
+  async function removeRecipe(recipeId: number, imagePath?: string) {
     clearMessages();
-    const { error } = await deleteRecipe(recipeId);
+    const { error } = await deleteRecipe(recipeId, imagePath);
 
     if (error) {
       setError(error.message);

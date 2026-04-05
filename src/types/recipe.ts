@@ -7,6 +7,7 @@ export type Recipe = {
     user_id:string;
     owner_email:string;
     created_at?:string;
+    image_path?: string;
 }
 
 export type NewRecipe = {
@@ -23,4 +24,5 @@ export type RecipeFormData = {
     description: string;
     prep_time:number | string;
     category_id: string;
+    image_path?: string;
 }
